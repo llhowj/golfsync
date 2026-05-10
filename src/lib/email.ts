@@ -468,6 +468,48 @@ export async function sendNewUserAlert(newUserEmail: string, newUserName: string
   })
 }
 
+// ── New tee time created alert to owner ──────────────────────────────────
+
+export async function sendTeeTimeCreatedOwnerAlert(data: {
+  teeTimeId: string
+  date: string
+  startTime: string
+  course: string
+  groupName: string
+  notes: string | null
+  adminName: string | null
+  adminEmail: string
+  inviteeCount: number
+}) {
+  if (!isConfigured()) {
+    logEmail('hrosenberg@gmail.com', `New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`, data)
+    return
+  }
+
+  const teeTimeUrl = `${APP_URL}/tee-time/${data.teeTimeId}`
+
+  await getResend().emails.send({
+    from: FROM,
+    to: 'hrosenberg@gmail.com',
+    subject: `New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+        <h2 style="margin-bottom:4px">New Tee Time Created</h2>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px 0;color:#666;width:80px">Group</td><td style="padding:8px 0;font-weight:600">${data.groupName}</td></tr>
+          <tr><td style="padding:8px 0;color:#666">Date</td><td style="padding:8px 0">${formatDate(data.date)}</td></tr>
+          <tr><td style="padding:8px 0;color:#666">Time</td><td style="padding:8px 0">${formatTime(data.startTime)}</td></tr>
+          <tr><td style="padding:8px 0;color:#666">Course</td><td style="padding:8px 0">${data.course}</td></tr>
+          <tr><td style="padding:8px 0;color:#666">Invitees</td><td style="padding:8px 0">${data.inviteeCount}</td></tr>
+          <tr><td style="padding:8px 0;color:#666">Created by</td><td style="padding:8px 0">${data.adminName ?? 'Unknown'} (${data.adminEmail})</td></tr>
+          ${data.notes ? `<tr><td style="padding:8px 0;color:#666">Notes</td><td style="padding:8px 0">${data.notes}</td></tr>` : ''}
+        </table>
+        <a href="${teeTimeUrl}" style="display:inline-block;background:#18181b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Tee Time</a>
+      </div>
+    `,
+  })
+}
+
 // ── RSVP change alert to admin ────────────────────────────────────────────
 
 export async function sendRsvpChangeAlert(

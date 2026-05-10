@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { sendTeeTimePostedEmails } from '@/lib/email'
+import { sendTeeTimePostedEmails, sendTeeTimeCreatedOwnerAlert } from '@/lib/email'
 import { getUserFromRequest } from '@/lib/get-user'
 
 export async function GET(request: NextRequest) {
@@ -219,6 +219,18 @@ export async function POST(request: NextRequest) {
       groupName: groupData?.name ?? 'Your Golf Group',
       notes: teeTime.notes,
       adminName: adminProfile?.name ?? null,
+    })
+
+    await sendTeeTimeCreatedOwnerAlert({
+      teeTimeId: teeTime.id,
+      date: teeTime.date,
+      startTime: teeTime.start_time,
+      course: teeTime.course,
+      groupName: groupData?.name ?? 'Unknown Group',
+      notes: teeTime.notes ?? null,
+      adminName: adminProfile?.name ?? null,
+      adminEmail: user.email ?? 'Unknown',
+      inviteeCount: invitees.length,
     })
   }
 
