@@ -482,7 +482,7 @@ export async function sendTeeTimeCreatedOwnerAlert(data: {
   inviteeCount: number
 }) {
   if (!isConfigured()) {
-    logEmail('hrosenberg@gmail.com', `New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`, data)
+    logEmail('hrosenberg@gmail.com', `System Notification: New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`, data)
     return
   }
 
@@ -491,7 +491,7 @@ export async function sendTeeTimeCreatedOwnerAlert(data: {
   await getResend().emails.send({
     from: FROM,
     to: 'hrosenberg@gmail.com',
-    subject: `New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`,
+    subject: `System Notification: New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
         <h2 style="margin-bottom:4px">New Tee Time Created</h2>
