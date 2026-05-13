@@ -180,6 +180,11 @@ export async function POST(request: NextRequest) {
   }
   const invitees = Array.from(inviteeMap.values())
 
+  const [{ data: groupData }, { data: adminProfile }] = await Promise.all([
+    adminSupabase.from('groups').select('name').eq('id', groupId).single(),
+    adminSupabase.from('profiles').select('name').eq('id', user.id).maybeSingle(),
+  ])
+
   if (invitees.length > 0) {
     await adminSupabase.from('invites').insert(
       invitees.map((m) => ({
@@ -195,11 +200,6 @@ export async function POST(request: NextRequest) {
         status: m.id === adminMember.id ? ('in' as const) : ('pending' as const),
       }))
     )
-
-    const [{ data: groupData }, { data: adminProfile }] = await Promise.all([
-      adminSupabase.from('groups').select('name').eq('id', groupId).single(),
-      adminSupabase.from('profiles').select('name').eq('id', user.id).maybeSingle(),
-    ])
 
     const recipients = invitees
       .filter((m) => m.id !== adminMember.id)
@@ -220,19 +220,19 @@ export async function POST(request: NextRequest) {
       notes: teeTime.notes,
       adminName: adminProfile?.name ?? null,
     })
-
-    await sendTeeTimeCreatedOwnerAlert({
-      teeTimeId: teeTime.id,
-      date: teeTime.date,
-      startTime: teeTime.start_time,
-      course: teeTime.course,
-      groupName: groupData?.name ?? 'Unknown Group',
-      notes: teeTime.notes ?? null,
-      adminName: adminProfile?.name ?? null,
-      adminEmail: user.email ?? 'Unknown',
-      inviteeCount: invitees.length,
-    })
   }
+
+  await sendTeeTimeCreatedOwnerAlert({
+    teeTimeId: teeTime.id,
+    date: teeTime.date,
+    startTime: teeTime.start_time,
+    course: teeTime.course,
+    groupName: groupData?.name ?? 'Unknown Group',
+    notes: teeTime.notes ?? null,
+    adminName: adminProfile?.name ?? null,
+    adminEmail: user.email ?? 'Unknown',
+    inviteeCount: invitees.length,
+  })
 
   return NextResponse.json({ teeTime }, { status: 201 })
   } catch (err: unknown) {
