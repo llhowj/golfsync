@@ -84,21 +84,21 @@ begin
 
   -- ── Members ──────────────────────────────────────────────────
 
-  insert into group_members (group_id, user_id, player_type, is_admin)
-  values (group_id, admin_id, 'core', true)
+  insert into group_members (group_id, user_id, is_admin)
+  values (group_id, admin_id, true)
   returning id into admin_mem;
 
-  insert into group_members (group_id, user_id, player_type, is_admin)
-  values (group_id, tom_id, 'core', false)
+  insert into group_members (group_id, user_id, is_admin)
+  values (group_id, tom_id, false)
   returning id into tom_mem;
 
-  insert into group_members (group_id, user_id, player_type, is_admin)
-  values (group_id, mike_id, 'core', false)
+  insert into group_members (group_id, user_id, is_admin)
+  values (group_id, mike_id, false)
   returning id into mike_mem;
 
   -- Sarah: invited but not yet registered
-  insert into group_members (group_id, user_id, invited_email, invited_name, player_type, is_admin)
-  values (group_id, null, 'sarah@test.com', 'Sarah Chen', 'core', false)
+  insert into group_members (group_id, user_id, invited_email, invited_name, is_admin)
+  values (group_id, null, 'sarah@test.com', 'Sarah Chen', false)
   returning id into sarah_mem;
 
   -- ── Roster Groups ─────────────────────────────────────────────
@@ -138,15 +138,15 @@ begin
 
   -- ── Invites ──────────────────────────────────────────────────
 
-  insert into invites (tee_time_id, member_id, invite_type) values
-    (tt1_id, admin_mem, 'core'), (tt1_id, tom_mem, 'core'),
-    (tt1_id, mike_mem,  'core'), (tt1_id, sarah_mem, 'core'),
-    (tt2_id, admin_mem, 'core'), (tt2_id, tom_mem, 'core'),
-    (tt2_id, mike_mem,  'core'), (tt2_id, sarah_mem, 'core'),
-    (tt3_id, admin_mem, 'core'), (tt3_id, tom_mem, 'core'),
-    (tt3_id, mike_mem,  'core'), (tt3_id, sarah_mem, 'core'),
-    (tt4_id, admin_mem, 'core'), (tt4_id, tom_mem, 'core'),
-    (tt4_id, mike_mem,  'core'), (tt4_id, sarah_mem, 'core');
+  insert into invites (tee_time_id, member_id) values
+    (tt1_id, admin_mem), (tt1_id, tom_mem),
+    (tt1_id, mike_mem),  (tt1_id, sarah_mem),
+    (tt2_id, admin_mem), (tt2_id, tom_mem),
+    (tt2_id, mike_mem),  (tt2_id, sarah_mem),
+    (tt3_id, admin_mem), (tt3_id, tom_mem),
+    (tt3_id, mike_mem),  (tt3_id, sarah_mem),
+    (tt4_id, admin_mem), (tt4_id, tom_mem),
+    (tt4_id, mike_mem),  (tt4_id, sarah_mem);
 
   -- ── RSVPs ────────────────────────────────────────────────────
 
