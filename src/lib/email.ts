@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { OWNER_EMAIL } from './constants'
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
@@ -447,13 +448,13 @@ export async function sendAdminRsvpUpdateEmail(
 
 export async function sendNewUserAlert(newUserEmail: string, newUserName: string, totalUsers: number) {
   if (!isConfigured()) {
-    logEmail('hrosenberg@gmail.com', `New GolfSync signup: ${newUserEmail}`, { newUserEmail, newUserName, totalUsers })
+    logEmail(OWNER_EMAIL, `New GolfSync signup: ${newUserEmail}`, { newUserEmail, newUserName, totalUsers })
     return
   }
 
   await getResend().emails.send({
     from: 'GolfSync <notifications@golfsync.app>',
-    to: 'hrosenberg@gmail.com',
+    to: OWNER_EMAIL,
     subject: `New signup: ${newUserName} (${newUserEmail})`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
@@ -482,7 +483,7 @@ export async function sendTeeTimeCreatedOwnerAlert(data: {
   inviteeCount: number
 }) {
   if (!isConfigured()) {
-    logEmail('hrosenberg@gmail.com', `System Notification: New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`, data)
+    logEmail(OWNER_EMAIL, `System Notification: New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`, data)
     return
   }
 
@@ -490,7 +491,7 @@ export async function sendTeeTimeCreatedOwnerAlert(data: {
 
   await getResend().emails.send({
     from: FROM,
-    to: 'hrosenberg@gmail.com',
+    to: OWNER_EMAIL,
     subject: `System Notification: New tee time: ${data.groupName} — ${formatDate(data.date)} at ${data.course}`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { sendTeeTimePostedEmails, sendTeeTimeCreatedOwnerAlert } from '@/lib/email'
 import { getUserFromRequest } from '@/lib/get-user'
+import { OWNER_EMAIL } from '@/lib/constants'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -222,17 +223,25 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  await sendTeeTimeCreatedOwnerAlert({
-    teeTimeId: teeTime.id,
-    date: teeTime.date,
-    startTime: teeTime.start_time,
-    course: teeTime.course,
-    groupName: groupData?.name ?? 'Unknown Group',
-    notes: teeTime.notes ?? null,
-    adminName: adminProfile?.name ?? null,
-    adminEmail: user.email ?? 'Unknown',
-    inviteeCount: invitees.length,
-  })
+  const { data: ownerProfile } = await adminSupabase
+    .from('profiles')
+    .select('tee_time_alert_enabled')
+    .eq('email', OWNER_EMAIL)
+    .maybeSingle()
+
+  if (ownerProfile?.tee_time_alert_enabled !== false) {
+    await sendTeeTimeCreatedOwnerAlert({
+      teeTimeId: teeTime.id,
+      date: teeTime.date,
+      startTime: teeTime.start_time,
+      course: teeTime.course,
+      groupName: groupData?.name ?? 'Unknown Group',
+      notes: teeTime.notes ?? null,
+      adminName: adminProfile?.name ?? null,
+      adminEmail: user.email ?? 'Unknown',
+      inviteeCount: invitees.length,
+    })
+  }
 
   return NextResponse.json({ teeTime }, { status: 201 })
   } catch (err: unknown) {

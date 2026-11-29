@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { Navbar } from '@/components/layout/Navbar'
 import { ProfileForm } from '@/components/profile/ProfileForm'
+import { OWNER_EMAIL } from '@/lib/constants'
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -15,9 +16,11 @@ export default async function ProfilePage() {
   const adminSupabase = createAdminClient()
   const { data: profile } = await adminSupabase
     .from('profiles')
-    .select('name, email, phone')
+    .select('name, email, phone, tee_time_alert_enabled')
     .eq('id', user.id)
     .single()
+
+  const isOwner = (profile?.email ?? user.email) === OWNER_EMAIL
 
   return (
     <div className="flex flex-col min-h-full">
@@ -31,6 +34,8 @@ export default async function ProfilePage() {
           name={profile?.name ?? ''}
           email={profile?.email ?? user.email ?? ''}
           phone={profile?.phone ?? null}
+          isOwner={isOwner}
+          teeTimeAlertEnabled={profile?.tee_time_alert_enabled ?? true}
         />
       </main>
     </div>

@@ -33,7 +33,7 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json()
   const adminSupabase = createAdminClient()
 
-  const allowed = ['phone', 'name']
+  const allowed = ['phone', 'name', 'tee_time_alert_enabled']
   const updates: Record<string, unknown> = {}
   for (const key of allowed) {
     if (key in body) updates[key] = typeof body[key] === 'string' ? body[key].trim() || null : body[key]

@@ -371,6 +371,7 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          tee_time_alert_enabled: boolean
         }
         Insert: {
           created_at?: string
@@ -378,6 +379,7 @@ export type Database = {
           id: string
           name: string
           phone?: string | null
+          tee_time_alert_enabled?: boolean
         }
         Update: {
           created_at?: string
@@ -385,6 +387,7 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          tee_time_alert_enabled?: boolean
         }
         Relationships: []
       }
