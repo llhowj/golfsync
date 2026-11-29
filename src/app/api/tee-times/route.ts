@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { sendTeeTimePostedEmails, sendTeeTimeCreatedOwnerAlert } from '@/lib/email'
 import { getUserFromRequest } from '@/lib/get-user'
@@ -186,23 +186,26 @@ export async function POST(request: NextRequest) {
     adminSupabase.from('profiles').select('name').eq('id', user.id).maybeSingle(),
   ])
 
+  let recipients: { name: string; email: string }[] = []
+
   if (invitees.length > 0) {
-    await adminSupabase.from('invites').insert(
-      invitees.map((m) => ({
-        tee_time_id: teeTime.id,
-        member_id: m.id,
-      }))
-    )
+    await Promise.all([
+      adminSupabase.from('invites').insert(
+        invitees.map((m) => ({
+          tee_time_id: teeTime.id,
+          member_id: m.id,
+        }))
+      ),
+      adminSupabase.from('rsvps').insert(
+        invitees.map((m) => ({
+          tee_time_id: teeTime.id,
+          member_id: m.id,
+          status: m.id === adminMember.id ? ('in' as const) : ('pending' as const),
+        }))
+      ),
+    ])
 
-    await adminSupabase.from('rsvps').insert(
-      invitees.map((m) => ({
-        tee_time_id: teeTime.id,
-        member_id: m.id,
-        status: m.id === adminMember.id ? ('in' as const) : ('pending' as const),
-      }))
-    )
-
-    const recipients = invitees
+    recipients = invitees
       .filter((m) => m.id !== adminMember.id)
       .map((m) => {
         const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles
@@ -211,37 +214,44 @@ export async function POST(request: NextRequest) {
         return email ? { name, email } : null
       })
       .filter(Boolean) as { name: string; email: string }[]
-
-    await sendTeeTimePostedEmails(recipients, {
-      teeTimeId: teeTime.id,
-      date: teeTime.date,
-      startTime: teeTime.start_time,
-      course: teeTime.course,
-      groupName: groupData?.name ?? 'Your Golf Group',
-      notes: teeTime.notes,
-      adminName: adminProfile?.name ?? null,
-    })
   }
 
-  const { data: ownerProfile } = await adminSupabase
-    .from('profiles')
-    .select('tee_time_alert_enabled')
-    .eq('email', OWNER_EMAIL)
-    .maybeSingle()
+  // Email delivery isn't on the critical path of the request — send it after
+  // the response goes out so creating a tee time with many invitees doesn't
+  // block on Resend round-trips.
+  after(async () => {
+    if (recipients.length > 0) {
+      await sendTeeTimePostedEmails(recipients, {
+        teeTimeId: teeTime.id,
+        date: teeTime.date,
+        startTime: teeTime.start_time,
+        course: teeTime.course,
+        groupName: groupData?.name ?? 'Your Golf Group',
+        notes: teeTime.notes,
+        adminName: adminProfile?.name ?? null,
+      })
+    }
 
-  if (ownerProfile?.tee_time_alert_enabled !== false) {
-    await sendTeeTimeCreatedOwnerAlert({
-      teeTimeId: teeTime.id,
-      date: teeTime.date,
-      startTime: teeTime.start_time,
-      course: teeTime.course,
-      groupName: groupData?.name ?? 'Unknown Group',
-      notes: teeTime.notes ?? null,
-      adminName: adminProfile?.name ?? null,
-      adminEmail: user.email ?? 'Unknown',
-      inviteeCount: invitees.length,
-    })
-  }
+    const { data: ownerProfile } = await adminSupabase
+      .from('profiles')
+      .select('tee_time_alert_enabled')
+      .eq('email', OWNER_EMAIL)
+      .maybeSingle()
+
+    if (ownerProfile?.tee_time_alert_enabled !== false) {
+      await sendTeeTimeCreatedOwnerAlert({
+        teeTimeId: teeTime.id,
+        date: teeTime.date,
+        startTime: teeTime.start_time,
+        course: teeTime.course,
+        groupName: groupData?.name ?? 'Unknown Group',
+        notes: teeTime.notes ?? null,
+        adminName: adminProfile?.name ?? null,
+        adminEmail: user.email ?? 'Unknown',
+        inviteeCount: invitees.length,
+      })
+    }
+  })
 
   return NextResponse.json({ teeTime }, { status: 201 })
   } catch (err: unknown) {
