@@ -433,6 +433,39 @@ export type Database = {
           },
         ]
       }
+      suggestions: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          page_url: string | null
+          status: string
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          page_url?: string | null
+          status?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          page_url?: string | null
+          status?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Relationships: []
+      }
       tee_time_proposals: {
         Row: {
           created_at: string

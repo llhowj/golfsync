@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
+import { OWNER_EMAIL } from '@/lib/constants'
 
 interface NavbarProps {
   user: User
@@ -76,16 +77,17 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
     if (!feedbackMessage.trim()) return
     setSendingFeedback(true)
     try {
-      const res = await authFetch('/api/feedback', {
+      const res = await authFetch('/api/suggestions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: feedbackMessage.trim() }),
+        body: JSON.stringify({ message: feedbackMessage.trim(), pageUrl: window.location.pathname + window.location.search }),
       })
       if (!res.ok) {
-        toast.error('Failed to send. Please try again.')
+        const data = await res.json().catch(() => ({}))
+        toast.error(data.error ?? 'Failed to send. Please try again.')
         return
       }
-      toast.success('Thanks — your feedback has been sent.')
+      toast.success('Thanks — your suggestion has been received.')
       setFeedbackOpen(false)
       setFeedbackMessage('')
     } catch {
@@ -129,6 +131,7 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
 
   const initials = getInitials(user)
   const displayName = getDisplayName(user)
+  const isOwner = user.email === OWNER_EMAIL
 
   return (
     <>
@@ -142,6 +145,20 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
             <span>⛳</span>
             <span>GolfSync</span>
           </a>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setFeedbackOpen(true)}
+            className="rounded-full"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.45 1 1.15 1 1.9V16h5.2v-.3c0-.75.4-1.45 1-1.9A6 6 0 0012 3z" />
+            </svg>
+            Suggestions
+          </Button>
 
           {/* User menu */}
           <DropdownMenu>
@@ -206,11 +223,14 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
                 </>
               )}
 
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
-                Report an Issue
-              </DropdownMenuItem>
+              {isOwner && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => router.push('/suggestions')}>
+                    Review Suggestions
+                  </DropdownMenuItem>
+                </>
+              )}
 
               <DropdownMenuSeparator />
 
@@ -223,15 +243,16 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
       </header>
 
       <Dialog open={feedbackOpen} onOpenChange={(open) => { setFeedbackOpen(open); if (!open) setFeedbackMessage('') }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report an Issue</DialogTitle>
+            <DialogTitle>Suggestions</DialogTitle>
             <DialogDescription>
-              Describe the bug or share a suggestion. We&apos;ll get back to you at {user.email}.
+              Describe a problem you&apos;ve run into, or an idea for a new feature. We&apos;ll follow up at {user.email} if needed.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleFeedback} className="space-y-4">
@@ -242,7 +263,8 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
                 value={feedbackMessage}
                 onChange={(e) => setFeedbackMessage(e.target.value)}
                 placeholder="What's happening, or what would you like to see?"
-                rows={5}
+                rows={6}
+                maxLength={5000}
                 required
               />
             </div>
@@ -251,7 +273,7 @@ export function Navbar({ user, adminGroups = [] }: NavbarProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={sendingFeedback || !feedbackMessage.trim()}>
-                {sendingFeedback ? 'Sending…' : 'Send Feedback'}
+                {sendingFeedback ? 'Sending…' : 'Submit'}
               </Button>
             </DialogFooter>
           </form>

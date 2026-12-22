@@ -544,3 +544,45 @@ export async function sendRsvpChangeAlert(
     `,
   })
 }
+
+// ── New suggestion alert to owner ────────────────────────────────────────
+
+function escapeHtml(s: string) {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export async function sendSuggestionOwnerAlert(data: {
+  userEmail: string | null
+  userName: string | null
+  message: string
+  pageUrl: string | null
+}) {
+  const from = data.userName ? `${data.userName} (${data.userEmail ?? 'no email'})` : (data.userEmail ?? 'Unknown user')
+  const subject = `System Notification: New suggestion from ${from}`
+
+  if (!isConfigured()) {
+    logEmail(OWNER_EMAIL, subject, data)
+    return
+  }
+
+  await getResend().emails.send({
+    from: FROM,
+    to: OWNER_EMAIL,
+    ...(data.userEmail ? { replyTo: data.userEmail } : {}),
+    subject,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+        <h2 style="margin-bottom:4px">New Suggestion</h2>
+        <p style="color:#666;margin-top:0">From: ${escapeHtml(from)}</p>
+        ${data.pageUrl ? `<p style="color:#666;margin-top:0;font-size:13px">Page: ${escapeHtml(data.pageUrl)}</p>` : ''}
+        <div style="background:#f5f5f5;border-radius:6px;padding:14px 16px;margin:16px 0;white-space:pre-wrap;font-size:14px;color:#333">${escapeHtml(data.message)}</div>
+        <a href="${APP_URL}/suggestions" style="display:inline-block;background:#18181b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Review Suggestions</a>
+      </div>
+    `,
+  })
+}
